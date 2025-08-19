@@ -35,7 +35,7 @@ Stages are the building blocks of the analysis pipeline. Each stage encapsulates
 
 ---
 
-## Pipeline Integration
+## How the Pipeline Automatically Converts Stages to Flow Graph
 
 ### StageNode
 
