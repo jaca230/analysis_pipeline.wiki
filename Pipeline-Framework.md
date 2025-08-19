@@ -57,7 +57,7 @@ The `Pipeline` class manages stages and their execution graph:
 
   * Parallel execution is detected automatically if there are branching nodes or multiple start nodes.
   * `ROOT::EnableThreadSafety()` is called only if parallelism is detected and the thread-safety flag is enabled.
-* **Logging:** Configured via `ConfigManager` using `spdlog` with console/file sinks.
+* **Logging:** Integrated through the configuration system (see Logging section).
 
 ### Summary of Key Members
 
@@ -77,97 +77,129 @@ This structure ensures:
 * Extensibility via dynamic stage loading through ROOT dictionaries.
 * Configurable logging and plugin support.
 
+---
 
 # Pipeline Data Products
 
-PipelineDataProduct is a container that wraps a TObject along with metadata (name, tags) and provides utilities for reflection, serialization, and thread-safe access. They are the basic unit of the shared storage of all stages in a given analysis pipeline.
+A `PipelineDataProduct` wraps a `TObject` with metadata (name, tags) and provides reflection, serialization, and thread-safe access. They are the shared unit of data storage across stages.
 
 ## TObjects
 
-We use TObjects to leverage ROOTs build in utilities. These include (but aren't limited to): Reflection through ROOT maps, guaranteed serialization methods, and ease of customization by deriving from a TObject derived class.
+We rely on ROOT’s `TObject` ecosystem for:
 
-Each data product stores a `std::shared_ptr<TObject>` internally. Objects can be set either by transferring ownership of a `std::unique_ptr<TObject>` (`setObject`) or by providing a `std::shared_ptr<TObject>` (`setSharedObject`).
+* Reflection and type discovery.
+* Built-in serialization.
+* Customization via inheritance.
 
-Accessors:
+Internally, products store a `std::shared_ptr<TObject>`. Access patterns:
 
-* `getObject()` returns a raw `TObject*` (non-owning).
-* `getSharedObject()` returns the shared pointer, preserving reference counts.
+* `getObject()` — raw pointer (non-owning).
+* `getSharedObject()` — shared pointer (reference counted).
 
-Utilities include:
+Utilities:
 
-* Getting the class name of the wrapped object (`getClassName`).
-* Looking up a specific data member pointer and type via ROOT reflection (`getMemberPointerAndType`).
-* Enumerating all data members (`getAllMembers`).
-
-Serialization is supported via ROOT’s `TBufferJSON`, returning a `nlohmann::json` object.
+* `getClassName()`, `getMemberPointerAndType()`, `getAllMembers()`.
+* Serialization via `TBufferJSON` to `nlohmann::json`.
 
 ## Tagging
 
-Each product has an internal set of string tags (`std::unordered_set<std::string>`). Methods provided:
+Each product supports tagging for semantic grouping.
 
-* `addTag(tag)`
-* `removeTag(tag)`
-* `hasTag(tag)`
-* `getTags()`
+* `addTag`, `removeTag`, `hasTag`, `getTags`.
+* Tags allow filtering, queries, and selective removal in the manager.
 
-Tags are used for grouping, filtering, and selective removal of products inside the manager.
+---
 
 # Pipeline Data Product Manager
 
-PipelineDataProductManager manages a collection of named products, ensures concurrent safety, and provides a structured interface for producers and consumers of data products.
+Manages all products and enforces concurrency safety.
 
-## Map of Pipeline Data Products
-
-Products are stored in a map:
+## Internal Map
 
 `std::unordered_map<std::string, ProductEntry> products_;`
+Each entry holds:
 
-Each ProductEntry contains:
+* `std::unique_ptr<PipelineDataProduct> product`.
+* `std::shared_mutex` for fine-grained locking.
 
-* The product itself (`std::unique_ptr<PipelineDataProduct>`).
-* A per-product mutex (`std::shared_mutex`) for fine-grained locking.
+Operations:
 
-Operations include:
-
-* `addOrUpdate(name, product)`
-* `addOrUpdateMultiple(products)`
-* `remove(name)` / `removeMultiple(names)` / `clear()`
-* Query functions: `hasProduct`, `hasProducts`, `getAllNames`, `getExistingProducts`
-* Extract/remove: `extractProduct(name)` transfers ownership out.
+* `addOrUpdate`, `remove`, `clear`, `getAllNames`, `extractProduct`.
+* Batch operations for multiple products.
 
 ## Locks
 
-The manager provides RAII lock handles for safe concurrent access.
-
-### Read
-
-* `checkoutRead(name)` returns a `PipelineDataProductReadLock`.
-* Multiple readers may hold locks simultaneously.
-* Provides read-only access (`const PipelineDataProduct*`).
-
-### Write
-
-* `checkoutWrite(name)` returns a `PipelineDataProductWriteLock`.
-* Only one writer may hold the lock at a time, excluding readers.
-* Provides mutable access (`PipelineDataProduct*`).
-
-Multi-checkout versions (`checkoutReadMultiple`, `checkoutWriteMultiple`) acquire locks in a sorted order to avoid deadlocks.
+* `checkoutRead(name)` — multiple concurrent readers allowed.
+* `checkoutWrite(name)` — exclusive writer lock.
+* Multi-checkout versions avoid deadlocks via sorted acquisition.
 
 ## Management
 
-Higher-level operations:
+* Serialization: `serializeAll()` dumps products to JSON.
+* Tag management: query/remove products by tags.
 
-* **Serialization:** `serializeAll()` produces a JSON dump of all products. Uses ROOT serialization.
-* **Tag management:**
-
-  * `getAllTags()` returns the set of all tags across products.
-  * Removal operations: `removeByTag`, `removeExcludingTag`, `removeByTags`, `removeExcludingTags`.
-  * Query operations: `getNamesWithTag`, `getNamesWithAnyTags`, `getNamesWithAllTags`, `getNamesWithExactTags`, `getNamesWithNoTags`.
-
-These allow selective cleanup or queries based on semantic grouping of products.
-
+---
 
 # Stage Configuration
 
+Stages are parameterized through JSON blocks in the config file.
+Each stage entry includes:
+
+* `"id"` — unique identifier in the DAG.
+* `"type"` — maps to a C++ stage class (loaded from plugin libraries).
+* `"parameters"` — passed directly into `BaseStage::Init`.
+* `"next"` — downstream edges in the graph.
+
+Example:
+
+```
+{
+  "id": "random_data",
+  "type": "RandomDataGeneratorStage",
+  "parameters": {
+    "product_name": "random_values",
+    "min": 0.0,
+    "max": 10.0,
+    "seed": 1234
+  },
+  "next": ["hist_builder"]
+}
+```
+
+---
+
 # Logging
 
+Logging is configured entirely via the config file and set up by `ConfigManager` using `spdlog`. Both console and file sinks are supported.
+
+Example config:
+
+```
+{
+  "logger": {
+    "name": "Pipeline_Logger",
+    "level": "debug",
+    "pattern": "[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] %v",
+    "sinks": {
+      "console": {
+        "enabled": true,
+        "color": true
+      },
+      "file": {
+        "enabled": false,
+        "filename": "logs/app.log",
+        "max_size": 10485760,
+        "max_files": 3
+      }
+    }
+  }
+}
+```
+
+* `name`: global logger name.
+* `level`: minimum log severity (`trace`, `debug`, `info`, `warn`, `error`).
+* `pattern`: output format string.
+* `console`: toggles colored console logging.
+* `file`: enables rolling file logs with max size and retention.
+
+The logger instance is constructed once at pipeline startup and injected everywhere via the config manager.
