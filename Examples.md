@@ -10,9 +10,9 @@ These repositories show how to assemble and run complete pipelines as standalone
 
 | Name                                                                          | Description                                                                                         | Learning Focus                                             |
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [[zmq_publisher](https://github.com/PIONEER-Experiment/zmq_publisher)](https://github.com/PIONEER-Experiment/zmq_publisher)          | Publishes ROOT pipeline data products over ZeroMQ for online/remote monitoring.                     | External I/O integration, ZeroMQ bridge                    |
-| [[midas_file_unpacker_app](https://github.com/jaca230/midas_file_unpacker_app)](https://github.com/jaca230/midas_file_unpacker_app) | Command-line app to unpack MIDAS `.mid` or `.mid.lz4` files into ROOT TTrees using pipeline stages. | Full end-to-end app, configuration-driven unpacking        |
-| [[midas_file_nearline_app](https://github.com/jaca230/midas_file_nearline_app)](https://github.com/jaca230/midas_file_nearline_app) | Skeleton nearline processing app (no analysis logic yet).                                           | Project scaffolding, starting point for nearline workflows |
+| [zmq_publisher](https://github.com/PIONEER-Experiment/zmq_publisher)         | Publishes ROOT pipeline data products over ZeroMQ for online/remote monitoring.                     | External I/O integration, ZeroMQ bridge                    |
+| [midas_file_unpacker_app](https://github.com/jaca230/midas_file_unpacker_app) | Command-line app to unpack MIDAS `.mid` or `.mid.lz4` files into ROOT TTrees using pipeline stages. | Full end-to-end app, configuration-driven unpacking        |
+| [midas_file_nearline_app](https://github.com/jaca230/midas_file_nearline_app) | Skeleton nearline processing app (no analysis logic yet).                                           | Project scaffolding, starting point for nearline workflows |
 
 ---
 
@@ -22,16 +22,16 @@ Plugins extend the pipeline with new stages and/or data products. Each repositor
 
 | Name                                                                                                    | Description                                                             | Learning Focus                           |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| [[analysis_pipeline_plugin_example](https://github.com/jaca230/analysis_pipeline_plugin_example)](https://github.com/jaca230/analysis_pipeline_plugin_example)         | Minimal example plugin with a simple stage.                             | Best starting point for writing a plugin |
-| [[unpacker_data_products_core](https://github.com/jaca230/unpacker_data_products_core)](https://github.com/jaca230/unpacker_data_products_core)                   | Defines core unpacker data products.                                    | Data product definitions                 |
-| [[unpacker_stages_core](https://github.com/jaca230/unpacker_stages_core)](https://github.com/jaca230/unpacker_stages_core)                                 | Core stages for unpacking raw data.                                     | Base unpacking stages                    |
-| [[unpacker_data_products_nalu](https://github.com/jaca230/unpacker_data_products_nalu)](https://github.com/jaca230/unpacker_data_products_nalu)                   | Data products specific to the NALU digitizer.                           | Hardware-specific data structures        |
-| [[unpacker_stages_nalu](https://github.com/jaca230/unpacker_stages_nalu)](https://github.com/jaca230/unpacker_stages_nalu)                                 | Stages for processing NALU digitizer data.                              | Specialized unpacking logic              |
-| [[midas_event_unpacker_plugin](https://github.com/jaca230/midas_event_unpacker_plugin)](https://github.com/jaca230/midas_event_unpacker_plugin)                   | Plugin for unpacking MIDAS events into pipeline products.               | MIDAS integration                        |
-| [[sbfoster_midas_event_unpacker_plugin](https://github.com/jaca230/sbfoster_midas_event_unpacker_plugin)](https://github.com/jaca230/sbfoster_midas_event_unpacker_plugin) | Variant of MIDAS unpacker plugin with alternative unpacking logic.      | Custom unpacker implementation           |
-| [[HDSoC_pipeline_plugin](https://github.com/jaca230/HDSoC_pipeline_plugin)](https://github.com/jaca230/HDSoC_pipeline_plugin)                               | Stages for handling HDSoC digitizer board data.                         | Hardware-specific plugin                 |
-| [[byte_stream_unpacker_plugin](https://github.com/jaca230/byte_stream_unpacker_plugin)](https://github.com/jaca230/byte_stream_unpacker_plugin)                   | Generic unpacker for parsing raw byte streams into structured products. | Byte-level parsing and conversion        |
-| [[wfd5_pipeline_plugin](https://github.com/jaca230/wfd5_pipeline_plugin)](https://github.com/jaca230/wfd5_pipeline_plugin)                                 | Plugin for unpacking and analyzing WFD5 waveform digitizer data.        | Waveform processing stages               |
+| [analysis_pipeline_plugin_example](https://github.com/jaca230/analysis_pipeline_plugin_example)         | Minimal example plugin with a simple stage.                             | Best starting point for writing a plugin |
+| [unpacker_data_products_core](https://github.com/jaca230/unpacker_data_products_core)                   | Defines core unpacker data products.                                    | Data product definitions                 |
+| [unpacker_stages_core](https://github.com/jaca230/unpacker_stages_core)                                 | Core stages for unpacking raw data.                                     | Base unpacking stages                    |
+| [unpacker_data_products_nalu](https://github.com/jaca230/unpacker_data_products_nalu)                   | Data products specific to the NALU digitizer.                           | Hardware-specific data structures        |
+| [unpacker_stages_nalu](https://github.com/jaca230/unpacker_stages_nalu)                                 | Stages for processing NALU digitizer data.                              | Specialized unpacking logic              |
+| [midas_event_unpacker_plugin](https://github.com/jaca230/midas_event_unpacker_plugin)                   | Plugin for unpacking MIDAS events into pipeline products.               | MIDAS integration                        |
+| [sbfoster_midas_event_unpacker_plugin](https://github.com/jaca230/sbfoster_midas_event_unpacker_plugin) | Variant of MIDAS unpacker plugin with alternative unpacking logic.      | Custom unpacker implementation           |
+| [HDSoC_pipeline_plugin](https://github.com/jaca230/HDSoC_pipeline_plugin)                               | Stages for handling HDSoC digitizer board data.                         | Hardware-specific plugin                 |
+| [byte_stream_unpacker_plugin](https://github.com/jaca230/byte_stream_unpacker_plugin)                   | Generic unpacker for parsing raw byte streams into structured products. | Byte-level parsing and conversion        |
+| [wfd5_pipeline_plugin](https://github.com/jaca230/wfd5_pipeline_plugin)                                 | Plugin for unpacking and analyzing WFD5 waveform digitizer data.        | Waveform processing stages               |
 
 ---
 
@@ -39,8 +39,8 @@ Plugins extend the pipeline with new stages and/or data products. Each repositor
 
 If you’re new to the framework:
 
-* **For apps** → start with [[midas_file_unpacker_app](https://github.com/jaca230/midas_file_unpacker_app)](https://github.com/jaca230/midas_file_unpacker_app).
-* **For plugins** → start with [[analysis_pipeline_plugin_example](https://github.com/jaca230/analysis_pipeline_plugin_example)](https://github.com/jaca230/analysis_pipeline_plugin_example).
+* **For apps** → start with [midas_file_unpacker_app](https://github.com/jaca230/midas_file_unpacker_app).
+* **For plugins** → start with [analysis_pipeline_plugin_example](https://github.com/jaca230/analysis_pipeline_plugin_example).
 
 These are the most minimal, well-scoped examples that demonstrate the intended structure.
 
