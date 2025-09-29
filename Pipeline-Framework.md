@@ -1,3 +1,7 @@
+Here’s a cleaned-up rewrite of your wiki page with the missing structural pieces integrated, examples kept minimal, and the flow tightened up. You can paste this directly into your wiki.
+
+---
+
 # Stages
 
 Stages are the building blocks of the analysis pipeline. Each stage encapsulates a discrete processing step, consuming and/or producing `PipelineDataProduct`s. Stages are linked in a directed acyclic graph (DAG) to define data flow.
@@ -14,11 +18,11 @@ Stages are the building blocks of the analysis pipeline. Each stage encapsulates
 * `Process()` — pure virtual method; implements the processing logic.
 * `Name()` — pure virtual method; returns a string identifier for the stage.
 * `OnInit()` — optional hook called after `Init` for derived-class initialization.
-* `getDataProductManager()` — provides access to the shared product manager for reading/writing data products.
+* `getDataProductManager()` — access the shared product manager for reading/writing data products.
 
 ### Member Variables
 
-* `PipelineDataProductManager* dataProductManager_` — pointer to shared manager (not owned by the stage).
+* `PipelineDataProductManager* dataProductManager_` — pointer to shared manager (not owned).
 * `nlohmann::json parameters_` — JSON parameters specific to the stage.
 
 ---
@@ -33,9 +37,27 @@ Stages are the building blocks of the analysis pipeline. Each stage encapsulates
 
 `BaseInputStage` is still abstract and must implement `Process()` and `Name()` from `BaseStage`.
 
+### InputBundle
+
+`InputBundle` is a type-erased key/value store used to pass external data into input stages:
+
+* `set(key, value)` — store any type.
+* `get<T>(key)` — retrieve with type safety.
+* Supports presence checks, removal, and debugging via `describe()`.
+
 ---
 
-## How the Pipeline Automatically Converts Stages to Flow Graph
+## Built-In Example Stages
+
+These illustrate how to implement concrete stages:
+
+* `RandomDataGeneratorStage` — produces random numbers into a product.
+* `TH1BuilderStage` — fills ROOT histograms from a numeric field in a product.
+* `ClearProductsStage` — removes products by name or tag mid-pipeline, enabling lifecycle control.
+
+---
+
+## How the Pipeline Executes Stages
 
 ### StageNode
 
@@ -43,55 +65,47 @@ Each stage is wrapped in a `StageNode` for the TBB flow graph:
 
 * Holds a reference to the underlying `BaseStage`.
 * Exposes a `tbb::flow::continue_node` that calls the stage’s `Process()` method.
-* Provides `try_put()` to trigger execution in the graph.
+* Provides `try_put()` to trigger execution.
 
 ### Pipeline
 
 The `Pipeline` class manages stages and their execution graph:
 
-* **Stage Creation:** `createStageInstance(type, parameters)` uses ROOT reflection to instantiate stages dynamically from type strings.
+* **Stage Creation:** `createStageInstance(type, parameters)` uses ROOT reflection to dynamically instantiate stage classes from type strings.
 * **Graph Building:** Stages are wrapped in `StageNode`s and connected via `make_edge` according to `next` dependencies.
-* **Input Stages:** Detected automatically via `dynamic_cast<BaseInputStage*>` and stored in `input_stages_`. External data is injected via `setInputData(input)`.
+* **Input Stages:** Automatically detected (`dynamic_cast<BaseInputStage*>`) and collected for data injection through `setInputData(input)`.
 * **Execution:** `execute()` triggers all start nodes and waits for the graph to complete.
 * **Parallelism & ROOT Thread Safety:**
 
-  * Parallel execution is detected automatically if there are branching nodes or multiple start nodes.
-  * `ROOT::EnableThreadSafety()` is called only if parallelism is detected and the thread-safety flag is enabled.
-* **Logging:** Integrated through the configuration system (see Logging section).
+  * Parallel execution occurs automatically when branching nodes or multiple start nodes exist.
+  * `ROOT::EnableThreadSafety()` is enabled only if parallelism is required.
+* **Logging:** Configured through `ConfigManager` (see Logging section).
+* **Plugins:** Stage classes are exposed through ROOT dictionaries (`LinkDef.h`) and loaded dynamically from libraries listed in `plugins.json`.
 
-### Summary of Key Members
+### Key Members
 
 * `graph_` — TBB flow graph.
-* `nodes_` — map of stage ID to `StageNode`.
-* `stages_` — map of stage ID to `unique_ptr<BaseStage>`.
+* `nodes_` — stage ID → `StageNode`.
+* `stages_` — stage ID → `unique_ptr<BaseStage>`.
 * `input_stages_` — vector of `BaseInputStage*`.
-* `incomingCount_` — counts of edges entering each node.
-* `startNodes_` — stage IDs with zero incoming edges.
-
----
-
-This structure ensures:
-
-* Safe, thread-aware execution with TBB.
-* Clear separation of data (via `PipelineDataProductManager`) and processing logic (via stages).
-* Extensibility via dynamic stage loading through ROOT dictionaries.
-* Configurable logging and plugin support.
+* `incomingCount_` — edge counts.
+* `startNodes_` — stages with zero incoming edges.
 
 ---
 
 # Pipeline Data Products
 
-A `PipelineDataProduct` wraps a `TObject` with metadata (name, tags) and provides reflection, serialization, and thread-safe access. They are the shared unit of data storage across stages.
+A `PipelineDataProduct` wraps a `TObject` with metadata (name, tags) and provides reflection, serialization, and thread-safe access. They are the shared unit of data exchange across stages.
 
-## TObjects
+### TObjects
 
 We rely on ROOT’s `TObject` ecosystem for:
 
 * Reflection and type discovery.
 * Built-in serialization.
-* Customization via inheritance.
+* Extension via inheritance.
 
-Internally, products store a `std::shared_ptr<TObject>`. Access patterns:
+Internally, products store a `std::shared_ptr<TObject>`:
 
 * `getObject()` — raw pointer (non-owning).
 * `getSharedObject()` — shared pointer (reference counted).
@@ -99,14 +113,15 @@ Internally, products store a `std::shared_ptr<TObject>`. Access patterns:
 Utilities:
 
 * `getClassName()`, `getMemberPointerAndType()`, `getAllMembers()`.
-* Serialization via `TBufferJSON` to `nlohmann::json`.
+* JSON serialization via `TBufferJSON`.
 
-## Tagging
+### Tagging
 
-Each product supports tagging for semantic grouping.
+Products support tagging for grouping and lifecycle control:
 
 * `addTag`, `removeTag`, `hasTag`, `getTags`.
-* Tags allow filtering, queries, and selective removal in the manager.
+
+Tags allow filtering, queries, and selective removal in the manager or via `ClearProductsStage`.
 
 ---
 
@@ -114,45 +129,41 @@ Each product supports tagging for semantic grouping.
 
 Manages all products and enforces concurrency safety.
 
-## Internal Map
+### Internal Map
 
 `std::unordered_map<std::string, ProductEntry> products_;`
-Each entry holds:
+Each entry contains:
 
 * `std::unique_ptr<PipelineDataProduct> product`.
-* `std::shared_mutex` for fine-grained locking.
+* `std::shared_mutex` for per-product locking.
 
-Operations:
+### Locking
 
-* `addOrUpdate`, `remove`, `clear`, `getAllNames`, `extractProduct`.
-* Batch operations for multiple products.
+* `checkoutRead(name)` — multiple concurrent readers.
+* `checkoutWrite(name)` — exclusive writer.
+* Multi-checkout versions acquire locks in sorted order to avoid deadlocks.
 
-## Locks
+### Management
 
-* `checkoutRead(name)` — multiple concurrent readers allowed.
-* `checkoutWrite(name)` — exclusive writer lock.
-* Multi-checkout versions avoid deadlocks via sorted acquisition.
-
-## Management
-
-* Serialization: `serializeAll()` dumps products to JSON.
-* Tag management: query/remove products by tags.
+* `addOrUpdate`, `remove`, `clear`, `extractProduct`.
+* Batch operations supported.
+* Serialization: `serializeAll()` dumps to JSON.
+* Tag-based operations: query/remove by single or multiple tags.
 
 ---
 
 # Stage Configuration
 
-Stages are parameterized through JSON blocks in the config file.
-Each stage entry includes:
+Stages are parameterized through JSON blocks. Each entry includes:
 
 * `"id"` — unique identifier in the DAG.
-* `"type"` — maps to a C++ stage class (loaded from plugin libraries).
+* `"type"` — maps to a C++ stage class (resolved via ROOT plugin system).
 * `"parameters"` — passed directly into `BaseStage::Init`.
 * `"next"` — downstream edges in the graph.
 
 Example:
 
-```
+```json
 {
   "id": "random_data",
   "type": "RandomDataGeneratorStage",
@@ -170,21 +181,18 @@ Example:
 
 # Logging
 
-Logging is configured entirely via the config file and set up by `ConfigManager` using `spdlog`. Both console and file sinks are supported.
+Logging is configured via the config file and set up by `ConfigManager` using `spdlog`. Both console and file sinks are supported.
 
 Example config:
 
-```
+```json
 {
   "logger": {
     "name": "Pipeline_Logger",
     "level": "debug",
     "pattern": "[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] %v",
     "sinks": {
-      "console": {
-        "enabled": true,
-        "color": true
-      },
+      "console": { "enabled": true, "color": true },
       "file": {
         "enabled": false,
         "filename": "logs/app.log",
@@ -196,10 +204,29 @@ Example config:
 }
 ```
 
-* `name`: global logger name.
-* `level`: minimum log severity (`trace`, `debug`, `info`, `warn`, `error`).
-* `pattern`: output format string.
-* `console`: toggles colored console logging.
-* `file`: enables rolling file logs with max size and retention.
+---
 
-The logger instance is constructed once at pipeline startup and injected everywhere via the config manager.
+# ConfigManager
+
+The `ConfigManager` is responsible for loading and merging JSON configuration files:
+
+* Merges multiple sources into one consistent configuration.
+* Validates pipeline structure.
+* Extracts stage configs, logger config, and plugin library list.
+* Provides these to the pipeline builder.
+
+---
+
+# Summary
+
+This framework ensures:
+
+* Safe, fine-grained concurrency via per-product locks and TBB.
+* Clear separation of data (products) from processing (stages).
+* Extensibility via ROOT plugin system and stage discovery.
+* Lifecycle management of products (tags, clear stages).
+* Configurable logging and flexible configuration merging.
+
+---
+
+Do you want me to also add a **diagram-style summary** (boxes for Stages → Data Products → Manager → Pipeline Graph) so newcomers can visualize the relationships?
