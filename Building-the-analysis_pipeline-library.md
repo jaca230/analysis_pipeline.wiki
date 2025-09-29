@@ -72,7 +72,7 @@ These scripts configure CMake, compile the code, and install the library with pr
 
 ## Using the Library
 
-To use both `analysis_pipeline` and `analysis_pipeline_core` in your own project, declare them in `CMakeLists.txt`.
+To use the `analysis_pipeline` library in your own project, you could use the following `CMakeLists.txt`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.14)
