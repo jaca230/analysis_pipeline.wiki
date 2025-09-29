@@ -72,20 +72,40 @@ These scripts configure CMake, compile the code, and install the library with pr
 
 ## Using the Library
 
-In your own project’s `CMakeLists.txt`:
+To use both `analysis_pipeline` and `analysis_pipeline_core` in your own project, declare them in `CMakeLists.txt`.
 
 ```cmake
-find_package(analysis_pipeline REQUIRED)
+cmake_minimum_required(VERSION 3.14)
+project(my_app LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(ROOT REQUIRED COMPONENTS Core RIO Tree Hist)
+find_package(TBB REQUIRED)
+
 find_package(analysis_pipeline_core REQUIRED)
+find_package(analysis_pipeline REQUIRED)
 
 add_executable(my_app src/main.cpp)
 
 target_link_libraries(my_app PRIVATE
     analysis_pipeline::analysis_pipeline
     analysis_pipeline::analysis_pipeline_core
+    ROOT::Core ROOT::RIO ROOT::Tree ROOT::Hist
+    TBB::tbb
 )
 ```
 
-CMake will pull in all required include paths and transitive dependencies (ROOT, TBB, spdlog, nlohmann_json).
+### Notes
+
+* `ROOT` and `TBB` must already be installed and discoverable by CMake.
+* `spdlog` and `nlohmann_json` are exported from `analysis_pipeline_core` as header-only targets:
+
+  * `analysis_pipeline::spdlog_header_only`
+  * `analysis_pipeline::nlohmann_json_header_only`
+    You can link to them if your code uses those headers directly.
+* If you prefer to use system-installed versions of spdlog/json, set `USE_EXTERNAL_SPDLOG=ON` or `USE_EXTERNAL_NLOHMANN_JSON=ON` when building `analysis_pipeline_core`.
 
 ---
+
