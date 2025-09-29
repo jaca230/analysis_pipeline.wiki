@@ -12,7 +12,7 @@ The pipeline relies on [ROOT](https://root.cern/) for `TObject` integration, ref
 
 * Required version: **6.26 or newer** (C++17 compatible).
 * ROOT must be discoverable via CMake (`find_package(ROOT REQUIRED)`), which means you need to source the `thisroot.sh` script after installation.
-* Installation instructions: see the [[ROOT installation guide](https://root.cern/install/)](https://root.cern/install/).
+* Installation instructions: see the [ROOT installation guide](https://root.cern/install/).
 
 ---
 
