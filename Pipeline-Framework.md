@@ -1,7 +1,3 @@
-Here’s a cleaned-up rewrite of your wiki page with the missing structural pieces integrated, examples kept minimal, and the flow tightened up. You can paste this directly into your wiki.
-
----
-
 # Stages
 
 Stages are the building blocks of the analysis pipeline. Each stage encapsulates a discrete processing step, consuming and/or producing `PipelineDataProduct`s. Stages are linked in a directed acyclic graph (DAG) to define data flow.
@@ -216,17 +212,3 @@ The `ConfigManager` is responsible for loading and merging JSON configuration fi
 * Provides these to the pipeline builder.
 
 ---
-
-# Summary
-
-This framework ensures:
-
-* Safe, fine-grained concurrency via per-product locks and TBB.
-* Clear separation of data (products) from processing (stages).
-* Extensibility via ROOT plugin system and stage discovery.
-* Lifecycle management of products (tags, clear stages).
-* Configurable logging and flexible configuration merging.
-
----
-
-Do you want me to also add a **diagram-style summary** (boxes for Stages → Data Products → Manager → Pipeline Graph) so newcomers can visualize the relationships?
