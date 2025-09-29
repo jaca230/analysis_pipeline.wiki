@@ -25,7 +25,7 @@ The pipeline uses Intel oneTBB for parallel scheduling (`tbb::flow::graph`).
 
   * On Linux: available via package managers (`apt install libtbb-dev`, `dnf install tbb-devel`).
   * On macOS: install via Homebrew (`brew install tbb`).
-  * From source: see [[oneTBB GitHub releases](https://github.com/oneapi-src/oneTBB)](https://github.com/oneapi-src/oneTBB).
+  * From source: see [oneTBB GitHub releases](https://github.com/oneapi-src/oneTBB).
 
 ---
 
