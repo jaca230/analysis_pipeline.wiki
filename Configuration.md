@@ -86,8 +86,6 @@ Stages are discovered dynamically via ROOT dictionaries. The `plugins` section l
 ```json
 {
   "plugins": [
-    "libanalysis_pipeline_core.so",
-    "libanalysis_pipeline_stages.so",
     "libmy_custom_stages.so"
   ]
 }
@@ -105,14 +103,6 @@ The `ConfigManager` supports loading and merging multiple JSON files. This enabl
 * `logger.json` — defines logging.
 * `plugins.json` — lists plugin libraries.
 
-When merged, later files override earlier ones.
-
-### Example Startup
-
-```bash
-./my_pipeline_app --config pipeline.json logger.json plugins.json
-```
-
 ---
 
 ## Validation
@@ -125,16 +115,5 @@ The `ConfigManager` validates the merged configuration:
 * Confirms logger and plugin sections are well-formed.
 
 Invalid configs will throw errors before the pipeline is built.
-
----
-
-# Summary
-
-Configuration defines the pipeline without code changes:
-
-* **Stages** — DAG structure, parameters, and dependencies.
-* **Logging** — global log behavior.
-* **Plugins** — load additional stage libraries.
-* **ConfigManager** — merges multiple files, validates, and provides the final configuration to the pipeline.
 
 ---
