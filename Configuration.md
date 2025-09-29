@@ -104,16 +104,3 @@ The `ConfigManager` supports loading and merging multiple JSON files. This enabl
 * `plugins.json` — lists plugin libraries.
 
 ---
-
-## Validation
-
-The `ConfigManager` validates the merged configuration:
-
-* Ensures all stage IDs are unique.
-* Ensures all `next` references point to valid stage IDs.
-* Ensures required fields (`id`, `type`) are present.
-* Confirms logger and plugin sections are well-formed.
-
-Invalid configs will throw errors before the pipeline is built.
-
----
