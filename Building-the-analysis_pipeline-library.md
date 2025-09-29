@@ -35,7 +35,7 @@ This page outlines the prerequisites and where to find installation instructions
 
 * The low-level companion library: defines base stages, data product types, and locking infrastructure.
 * Must be built and installed **before** building `analysis_pipeline`.
-* Repository: [[analysis_pipeline_core](https://github.com/jaca230/analysis_pipeline_core)](https://github.com/jaca230/analysis_pipeline_core).
+* Repository: [analysis_pipeline_core](https://github.com/jaca230/analysis_pipeline_core).
 * See its README for full build instructions.
 
 ---
