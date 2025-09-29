@@ -13,19 +13,19 @@ Stages are the building blocks of the analysis pipeline. Each stage encapsulates
 * `Init(parameters, dataProductManager)` — initialize the stage with JSON parameters and a pointer to the shared `PipelineDataProductManager`.
 * `Process()` — pure virtual method; implements the processing logic.
 * `Name()` — pure virtual method; returns a string identifier for the stage.
-* `OnInit()` — optional hook called after `Init` for derived-class initialization.
+* `OnInit()` — Hook called after `Init`. This is where derived class initialization implementation goes.
 * `getDataProductManager()` — access the shared product manager for reading/writing data products.
 
 ### Member Variables
 
-* `PipelineDataProductManager* dataProductManager_` — pointer to shared manager (not owned).
+* `PipelineDataProductManager* dataProductManager_` — pointer to shared manager (not owned). The `Pipeline` owns this and gives a pointer to all stages.
 * `nlohmann::json parameters_` — JSON parameters specific to the stage.
 
 ---
 
 ## BaseInputStage
 
-`BaseInputStage` extends `BaseStage` for stages that receive external input (e.g., from a DAQ system or file).
+`BaseInputStage` extends `BaseStage` for stages that receive external input (e.g., from a DAQ system like MIDAS or file).
 
 ### Key Interface
 
@@ -41,19 +41,13 @@ Stages are the building blocks of the analysis pipeline. Each stage encapsulates
 * `get<T>(key)` — retrieve with type safety.
 * Supports presence checks, removal, and debugging via `describe()`.
 
----
-
-## Built-In Example Stages
-
-These illustrate how to implement concrete stages:
-
-* `RandomDataGeneratorStage` — produces random numbers into a product.
-* `TH1BuilderStage` — fills ROOT histograms from a numeric field in a product.
-* `ClearProductsStage` — removes products by name or tag mid-pipeline, enabling lifecycle control.
+The main purpose of an input bundle is to allow for inputs that are not TObjects to be processed by a stage. Please note that all input stages (stages that derive from `BaseInputStage`) share access to the same `InputBundle`. If a user needs multiple inputs, then they should be included in the same `InputBundle`.
 
 ---
 
 ## How the Pipeline Executes Stages
+
+A framework user should not need to interact with the internals of the pipeline. However it is still good to know what's going on behind the scenes. This section provides a short summary of that.
 
 ### StageNode
 
@@ -69,7 +63,7 @@ The `Pipeline` class manages stages and their execution graph:
 
 * **Stage Creation:** `createStageInstance(type, parameters)` uses ROOT reflection to dynamically instantiate stage classes from type strings.
 * **Graph Building:** Stages are wrapped in `StageNode`s and connected via `make_edge` according to `next` dependencies.
-* **Input Stages:** Automatically detected (`dynamic_cast<BaseInputStage*>`) and collected for data injection through `setInputData(input)`.
+* **Input Stages:** Automatically detected (`dynamic_cast<BaseInputStage*>`) and collected for data injection through `setInputData(input)`. All input stages share the same 
 * **Execution:** `execute()` triggers all start nodes and waits for the graph to complete.
 * **Parallelism & ROOT Thread Safety:**
 
@@ -77,15 +71,6 @@ The `Pipeline` class manages stages and their execution graph:
   * `ROOT::EnableThreadSafety()` is enabled only if parallelism is required.
 * **Logging:** Configured through `ConfigManager` (see Logging section).
 * **Plugins:** Stage classes are exposed through ROOT dictionaries (`LinkDef.h`) and loaded dynamically from libraries listed in `plugins.json`.
-
-### Key Members
-
-* `graph_` — TBB flow graph.
-* `nodes_` — stage ID → `StageNode`.
-* `stages_` — stage ID → `unique_ptr<BaseStage>`.
-* `input_stages_` — vector of `BaseInputStage*`.
-* `incomingCount_` — edge counts.
-* `startNodes_` — stages with zero incoming edges.
 
 ---
 
@@ -142,73 +127,7 @@ Each entry contains:
 ### Management
 
 * `addOrUpdate`, `remove`, `clear`, `extractProduct`.
-* Batch operations supported.
 * Serialization: `serializeAll()` dumps to JSON.
 * Tag-based operations: query/remove by single or multiple tags.
-
----
-
-# Stage Configuration
-
-Stages are parameterized through JSON blocks. Each entry includes:
-
-* `"id"` — unique identifier in the DAG.
-* `"type"` — maps to a C++ stage class (resolved via ROOT plugin system).
-* `"parameters"` — passed directly into `BaseStage::Init`.
-* `"next"` — downstream edges in the graph.
-
-Example:
-
-```json
-{
-  "id": "random_data",
-  "type": "RandomDataGeneratorStage",
-  "parameters": {
-    "product_name": "random_values",
-    "min": 0.0,
-    "max": 10.0,
-    "seed": 1234
-  },
-  "next": ["hist_builder"]
-}
-```
-
----
-
-# Logging
-
-Logging is configured via the config file and set up by `ConfigManager` using `spdlog`. Both console and file sinks are supported.
-
-Example config:
-
-```json
-{
-  "logger": {
-    "name": "Pipeline_Logger",
-    "level": "debug",
-    "pattern": "[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] %v",
-    "sinks": {
-      "console": { "enabled": true, "color": true },
-      "file": {
-        "enabled": false,
-        "filename": "logs/app.log",
-        "max_size": 10485760,
-        "max_files": 3
-      }
-    }
-  }
-}
-```
-
----
-
-# ConfigManager
-
-The `ConfigManager` is responsible for loading and merging JSON configuration files:
-
-* Merges multiple sources into one consistent configuration.
-* Validates pipeline structure.
-* Extracts stage configs, logger config, and plugin library list.
-* Provides these to the pipeline builder.
 
 ---
