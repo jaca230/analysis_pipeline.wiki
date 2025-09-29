@@ -1,6 +1,5 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><p>Here’s a full <strong>Examples</strong> wiki page draft you can drop in:</p>
 <hr>
 <h1>Examples</h1>
 <p>This page collects example applications and plugins built with the <code inline="">analysis_pipeline</code> framework. They serve as references for building your own apps, writing plugins, or integrating unpackers.</p>
@@ -90,5 +89,3 @@ These are the most minimal, well-scoped examples that demonstrate the intended s
 If you build an application or plugin with `analysis_pipeline` and want it featured here, please open a pull request against this wiki page with a link and short description.
 
 ---
-
-Do you also want me to add a **diagram** at the top of this page showing “Apps ← use → Plugins ← provide → Stages/DataProducts” so readers can see how these fit together?
