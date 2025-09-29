@@ -105,7 +105,7 @@ target_link_libraries(my_app PRIVATE
   * `analysis_pipeline::spdlog_header_only`
   * `analysis_pipeline::nlohmann_json_header_only`
     You can link to them if your code uses those headers directly.
-* If you prefer to use system-installed versions of spdlog/json, set `USE_EXTERNAL_SPDLOG=ON` or `USE_EXTERNAL_NLOHMANN_JSON=ON` when building `analysis_pipeline_core`.
+* If you prefer to use system-installed versions of spdlog/json, set `USE_EXTERNAL_SPDLOG=ON` or `USE_EXTERNAL_NLOHMANN_JSON=ON` when building `analysis_pipeline_core`. They will still be bundled with analysis_pipeline_core, they just won't be installed via CPM this way.
 
 ---
 
