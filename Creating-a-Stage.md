@@ -1,6 +1,6 @@
 # Creating a Stage
 
-Stages are processing units. They consume one or more data products, perform computation, and produce new products.
+Stages are processing units. They may consume one or more data products, perform computation, and produce new products.
 
 ## Steps to Create a Stage
 
@@ -9,7 +9,7 @@ Stages are processing units. They consume one or more data products, perform com
 
 2. **Override key methods**
 
-   * `OnInit()` — read parameters from `parameters_`.
+   * `OnInit()` — read parameters from `parameters_` and do any other one time initialization (ex. read in file).
    * `Process()` — implement the main logic.
    * `Name()` — return the class name as a string.
 
