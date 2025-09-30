@@ -8,7 +8,7 @@ Pipelines are defined declaratively in JSON. Each configuration specifies which 
 
 The configuration is flexible:
 
-* You can keep everything in **one JSON file** (most common).
+* You can keep everything in one JSON file.
 * Or split into multiple files (`pipeline.json`, `plugins.json`, `logger.json`) and merge them at runtime.
 
 The `ConfigManager` supports both approaches:
@@ -86,7 +86,7 @@ This single file defines logging, plugin loading, and the pipeline itself.
 
 ## Example: MIDAS Event Unpacking Pipeline
 
-More complex pipelines can branch and use multiple plugins. Here is a snippet that converts MIDAS banks into Nalu products and clears intermediate byte streams:
+More complex pipelines can branch and use multiple plugins. Here is a snippet that converts MIDAS banks into specially designed "nalu" data products and clears intermediate byte streams:
 
 ```json
 {
@@ -153,7 +153,7 @@ pipeline.buildFromConfig();
 pipeline.execute();
 ```
 
-Different apps (e.g., file unpackers, nearline processors, ZMQ publishers) embed the pipeline differently. There’s no single `run.sh` — each project provides its own entry point.
+Different apps may embed the pipeline differently. This simple case runs the pipeline exactly once with no input.
 
 ---
 
