@@ -18,7 +18,8 @@ These repositories show how to assemble and run complete pipelines as standalone
 
 ## Example Plugins
 
-Plugins extend the pipeline with new stages and/or data products. Each repository is a standalone CMake project that can be built and installed, then loaded at runtime via `plugins.json`. WARNING: some of these may be dated an no longer work. Also many are not well documented.
+Plugins extend the pipeline with new stages and/or data products. Each repository is a standalone CMake project that can be built and installed, then loaded at runtime via `plugins.json`.
+**WARNING**: some of these may be dated an no longer work. Also many are not well documented.
 
 | Name                                                                                                    | Description                                                             | Learning Focus                           |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
