@@ -1,4 +1,4 @@
-# Examples
+# Example Projects
 
 This page collects example applications and plugins built with the `analysis_pipeline` framework. They serve as references for building your own apps and plugins.
 
