@@ -156,3 +156,74 @@ pipeline.execute();
 Different apps (e.g., file unpackers, nearline processors, ZMQ publishers) embed the pipeline differently. There’s no single `run.sh` — each project provides its own entry point.
 
 ---
+
+## Accessing Pipeline Output
+
+After calling `pipeline.execute()`, results are stored in the shared `PipelineDataProductManager`.
+
+### 1. Querying Products by Name
+
+```cpp
+auto& dpm = pipeline.getDataProductManager();
+
+if (dpm.hasProduct("random_values")) {
+    auto lock = dpm.checkoutRead("random_values");
+    const TObject* obj = lock->getObject();
+    obj->Print();
+}
+```
+
+### 2. Iterating Over All Products
+
+```cpp
+for (const auto& name : dpm.getAllNames()) {
+    auto lock = dpm.checkoutRead(name);
+    std::cout << "Product: " << name
+              << " (type = " << lock->getClassName() << ")\n";
+}
+```
+
+### 3. Serializing to JSON
+
+```cpp
+auto jsonData = pipeline.getDataProductManager().serializeAll();
+std::cout << jsonData.dump(2) << std::endl;
+```
+
+This is useful for monitoring, debugging, or sending results to another service.
+
+---
+
+## Clearing Products Between Iterations
+
+If you call `execute()` repeatedly (e.g. for streaming events or looping over files), you often want to reset the manager.
+
+```cpp
+// Clear all products
+pipeline.getDataProductManager().clear();
+
+// Or selectively clear, keeping only products with certain tags
+std::set<std::string> keepTags = {"histogram"};
+pipeline.getDataProductManager().removeExcludingTags(keepTags);
+```
+
+You can also insert a `ClearProductsStage` in your pipeline config to automate this cleanup step between runs.
+
+---
+
+## Putting It Together
+
+A typical loop looks like this:
+
+```cpp
+for (int i = 0; i < 5; ++i) {
+    pipeline.execute();
+
+    auto jsonData = pipeline.getDataProductManager().serializeAll();
+    std::cout << "[Run " << i << "]\n" << jsonData.dump(2) << std::endl;
+
+    pipeline.getDataProductManager().clear();
+}
+```
+
+---
