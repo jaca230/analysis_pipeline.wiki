@@ -192,7 +192,7 @@ Reference your plugin in `plugins.json`:
 ```json
 {
   "plugin_libraries": [
-    "libmy_plugin.so"
+    "path/to/libmy_plugin.so"
   ]
 }
 ```
@@ -203,5 +203,5 @@ The pipeline will load it at runtime, and your stages/data products become avail
 
 ## Minimal Plugin Example
 
-See [[analysis_pipeline_plugin_example](https://github.com/jaca230/analysis_pipeline_plugin_example)](https://github.com/jaca230/analysis_pipeline_plugin_example) for a minimal reference implementation.
+See [analysis_pipeline_plugin_example](https://github.com/jaca230/analysis_pipeline_plugin_example) for a minimal reference implementation.
 
