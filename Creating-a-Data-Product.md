@@ -58,7 +58,7 @@ public:
 ## Example Source
 
 ```cpp
-#include "analysis_pipeline/hdsoc/data_products/channel_integral.h"
+#include "channel_integral.h"
 #include <iostream>
 #include <sstream>
 
