@@ -9,13 +9,10 @@ Data products are the fundamental unit of data exchange in the pipeline. They wr
 1. **Inherit from `TObject`**
    Your data product must derive (directly or indirectly) from `TObject` to integrate with ROOT reflection and serialization.
 
-2. **Optionally inherit from a project-specific base**
-   If you’re building unpacker products, inherit from the experiment’s `DataProduct` base class (if available).
+2. **Define members and interface**
+   I would suggest keeping the class a thin container of values; avoid embedding logic that belongs in a Stage. This allows to hotswap stages in config to populate data products differently based on parameters.
 
-3. **Define members and interface**
-   Keep the class a thin container of values; avoid embedding logic that belongs in a Stage.
-
-4. **Add ROOT dictionary support**
+3. **Add ROOT dictionary support**
 
    * Add `ClassDefOverride(MyDataProduct, 1)` in the header.
    * Add `ClassImp(MyDataProduct)` in the source.
