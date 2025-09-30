@@ -1,11 +1,12 @@
-
 # Creating a Data Product
 
-Data products are the fundamental unit of data exchange in the pipeline. They wrap a ROOT `TObject` and provide metadata (name, tags) plus thread-safe access.
+Data products are the fundamental unit of data exchange in the pipeline. They wrap a ROOT `TObject` and can be managed, serialized, and exchanged across stages.
+
+---
 
 ## Steps to Create a Data Product
 
-1. **Inherit from `TObject` (or a subclass)**
+1. **Inherit from `TObject`**
    Your data product must derive (directly or indirectly) from `TObject` to integrate with ROOT reflection and serialization.
 
 2. **Optionally inherit from a project-specific base**
@@ -20,23 +21,26 @@ Data products are the fundamental unit of data exchange in the pipeline. They wr
    * Add `ClassImp(MyDataProduct)` in the source.
    * Register it in the plugin’s `LinkDef.h`.
 
-## Example
+---
+
+## Example Header
 
 ```cpp
 #ifndef CHANNEL_INTEGRAL_H
 #define CHANNEL_INTEGRAL_H
 
-#include "unpacker/common/data_products/DataProduct.hh"
+#include <TObject.h>
 #include <cstdint>
 #include <string>
 
 namespace dataProducts {
 
-class ChannelIntegral : public DataProduct {
+class ChannelIntegral : public TObject {
 public:
     ChannelIntegral() = default;
     ChannelIntegral(uint64_t channel, double integral);
-    ~ChannelIntegral() override = default;
+
+    ~ChannelIntegral() = default;  // TObject's destructor is not virtual
 
     void Show() const override;
     std::string String() const;
@@ -48,6 +52,50 @@ public:
 };
 
 } // namespace dataProducts
+
+#endif // CHANNEL_INTEGRAL_H
+```
+
+---
+
+## Example Source
+
+```cpp
+#include "analysis_pipeline/hdsoc/data_products/channel_integral.h"
+#include <iostream>
+#include <sstream>
+
+using namespace dataProducts;
+
+ClassImp(ChannelIntegral)
+
+ChannelIntegral::ChannelIntegral(uint64_t channel, double integral)
+    : channel_num(channel), integral_value(integral) {}
+
+void ChannelIntegral::Show() const {
+    std::cout << String() << std::endl;
+}
+
+std::string ChannelIntegral::String() const {
+    std::ostringstream oss;
+    oss << "ChannelIntegral { channel = " << channel_num
+        << ", integral = " << integral_value << " }";
+    return oss.str();
+}
+```
+
+---
+
+## LinkDef.h Entry
+
+```cpp
+#ifdef __CINT__
+#pragma link off all globals;
+#pragma link off all classes;
+#pragma link off all functions;
+
+#pragma link C++ class dataProducts::ChannelIntegral+;
+
 #endif
 ```
 
