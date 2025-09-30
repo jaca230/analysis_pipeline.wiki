@@ -285,37 +285,5 @@ int main() {
 }
 ```
 
-You can also insert a `ClearProductsStage` in your pipeline config to automate this cleanup step between runs.
-
----
-
-## Putting It Together
-
-A typical loop looks like this:
-
-```cpp
-#include <iostream>
-#include <memory>
-#include <nlohmann/json.hpp>
-#include "analysis_pipeline/config/config_manager.h"
-#include "analysis_pipeline/pipeline/pipeline.h"
-
-int main() {
-    auto configManager = std::make_shared<ConfigManager>();
-    configManager->loadFiles({"config/pipeline.json"});
-
-    Pipeline pipeline(configManager);
-    pipeline.buildFromConfig();
-
-    for (int i = 0; i < 5; ++i) {
-        pipeline.execute();
-
-        auto jsonData = pipeline.getDataProductManager().serializeAll();
-        std::cout << "[Run " << i << "]\n" << jsonData.dump(2) << std::endl;
-
-        pipeline.getDataProductManager().clear();
-    }
-}
-```
 
 ---
