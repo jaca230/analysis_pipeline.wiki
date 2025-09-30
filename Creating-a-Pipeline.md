@@ -14,18 +14,22 @@ The configuration is flexible:
 The `ConfigManager` supports both approaches:
 
 ```cpp
-std::vector<std::string> configs = {
-    "config/pipeline.json",
-    "config/logger.json",
-    "config/plugins.json"
-};
-configManager->loadFiles(configs);
-```
+#include <memory>
+#include "analysis_pipeline/config/config_manager.h"
 
-or simply:
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
 
-```cpp
-configManager->loadFiles({"config/full_config.json"});
+    std::vector<std::string> configs = {
+        "config/pipeline.json",
+        "config/logger.json",
+        "config/plugins.json"
+    };
+    configManager->loadFiles(configs);
+
+    // Or:
+    configManager->loadFiles({"config/full_config.json"});
+}
 ```
 
 ---
@@ -86,7 +90,7 @@ This single file defines logging, plugin loading, and the pipeline itself.
 
 ## Example: MIDAS Event Unpacking Pipeline
 
-More complex pipelines can branch and use multiple plugins. Here is a snippet that converts MIDAS banks into specially designed "nalu" data products and clears intermediate byte streams:
+More complex pipelines can branch and use multiple plugins. Here is a snippet that converts MIDAS banks into specially designed *Nalu* data products and clears intermediate byte streams:
 
 ```json
 {
@@ -145,12 +149,21 @@ How you run the pipeline depends on your **app’s `main.cpp`**.
 Typical pattern:
 
 ```cpp
-auto configManager = std::make_shared<ConfigManager>();
-configManager->loadFiles({"config/pipeline.json"});
+#include <iostream>
+#include <memory>
+#include "analysis_pipeline/config/config_manager.h"
+#include "analysis_pipeline/pipeline/pipeline.h"
 
-Pipeline pipeline(configManager);
-pipeline.buildFromConfig();
-pipeline.execute();
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
+    configManager->loadFiles({"config/pipeline.json"});
+
+    Pipeline pipeline(configManager);
+    pipeline.buildFromConfig();
+    pipeline.execute();
+
+    return 0;
+}
 ```
 
 Different apps may embed the pipeline differently. This simple case runs the pipeline exactly once with no input.
@@ -164,33 +177,81 @@ After calling `pipeline.execute()`, results are stored in the shared `PipelineDa
 ### 1. Querying Products by Name
 
 ```cpp
-auto& dpm = pipeline.getDataProductManager();
+#include <iostream>
+#include <memory>
+#include <TObject.h>
+#include "analysis_pipeline/config/config_manager.h"
+#include "analysis_pipeline/pipeline/pipeline.h"
+#include "analysis_pipeline/core/data/pipeline_data_product.h"
 
-if (dpm.hasProduct("random_values")) {
-    auto lock = dpm.checkoutRead("random_values");
-    const TObject* obj = lock->getObject();
-    obj->Print();
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
+    configManager->loadFiles({"config/pipeline.json"});
+
+    Pipeline pipeline(configManager);
+    pipeline.buildFromConfig();
+    pipeline.execute();
+
+    auto& dpm = pipeline.getDataProductManager();
+    if (dpm.hasProduct("random_values")) {
+        auto lock = dpm.checkoutRead("random_values");
+        const TObject* obj = lock->getObject();
+        obj->Print();
+    }
 }
 ```
+
+---
 
 ### 2. Iterating Over All Products
 
 ```cpp
-for (const auto& name : dpm.getAllNames()) {
-    auto lock = dpm.checkoutRead(name);
-    std::cout << "Product: " << name
-              << " (type = " << lock->getClassName() << ")\n";
+#include <iostream>
+#include <memory>
+#include "analysis_pipeline/config/config_manager.h"
+#include "analysis_pipeline/pipeline/pipeline.h"
+#include "analysis_pipeline/core/data/pipeline_data_product.h"
+
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
+    configManager->loadFiles({"config/pipeline.json"});
+
+    Pipeline pipeline(configManager);
+    pipeline.buildFromConfig();
+    pipeline.execute();
+
+    auto& dpm = pipeline.getDataProductManager();
+    for (const auto& name : dpm.getAllNames()) {
+        auto lock = dpm.checkoutRead(name);
+        std::cout << "Product: " << name
+                  << " (type = " << lock->getClassName() << ")\n";
+    }
 }
 ```
+
+---
 
 ### 3. Serializing to JSON
 
 ```cpp
-auto jsonData = pipeline.getDataProductManager().serializeAll();
-std::cout << jsonData.dump(2) << std::endl;
-```
+#include <iostream>
+#include <memory>
+#include <nlohmann/json.hpp>
+#include "analysis_pipeline/config/config_manager.h"
+#include "analysis_pipeline/pipeline/pipeline.h"
 
-This is useful for monitoring, debugging, or sending results to another service.
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
+    configManager->loadFiles({"config/pipeline.json"});
+
+    Pipeline pipeline(configManager);
+    pipeline.buildFromConfig();
+    pipeline.execute();
+
+    auto jsonData = pipeline.getDataProductManager().serializeAll();
+    std::cout << jsonData.dump(2) << std::endl;
+}
+```
 
 ---
 
@@ -199,12 +260,29 @@ This is useful for monitoring, debugging, or sending results to another service.
 If you call `execute()` repeatedly (e.g. for streaming events or looping over files), you often want to reset the manager.
 
 ```cpp
-// Clear all products
-pipeline.getDataProductManager().clear();
+#include <set>
+#include <memory>
+#include "analysis_pipeline/config/config_manager.h"
+#include "analysis_pipeline/pipeline/pipeline.h"
 
-// Or selectively clear, keeping only products with certain tags
-std::set<std::string> keepTags = {"histogram"};
-pipeline.getDataProductManager().removeExcludingTags(keepTags);
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
+    configManager->loadFiles({"config/pipeline.json"});
+
+    Pipeline pipeline(configManager);
+    pipeline.buildFromConfig();
+
+    for (int i = 0; i < 5; ++i) {
+        pipeline.execute();
+
+        // Clear all products
+        pipeline.getDataProductManager().clear();
+
+        // Or: selectively keep only tagged products
+        std::set<std::string> keepTags = {"histogram"};
+        pipeline.getDataProductManager().removeExcludingTags(keepTags);
+    }
+}
 ```
 
 You can also insert a `ClearProductsStage` in your pipeline config to automate this cleanup step between runs.
@@ -216,13 +294,27 @@ You can also insert a `ClearProductsStage` in your pipeline config to automate t
 A typical loop looks like this:
 
 ```cpp
-for (int i = 0; i < 5; ++i) {
-    pipeline.execute();
+#include <iostream>
+#include <memory>
+#include <nlohmann/json.hpp>
+#include "analysis_pipeline/config/config_manager.h"
+#include "analysis_pipeline/pipeline/pipeline.h"
 
-    auto jsonData = pipeline.getDataProductManager().serializeAll();
-    std::cout << "[Run " << i << "]\n" << jsonData.dump(2) << std::endl;
+int main() {
+    auto configManager = std::make_shared<ConfigManager>();
+    configManager->loadFiles({"config/pipeline.json"});
 
-    pipeline.getDataProductManager().clear();
+    Pipeline pipeline(configManager);
+    pipeline.buildFromConfig();
+
+    for (int i = 0; i < 5; ++i) {
+        pipeline.execute();
+
+        auto jsonData = pipeline.getDataProductManager().serializeAll();
+        std::cout << "[Run " << i << "]\n" << jsonData.dump(2) << std::endl;
+
+        pipeline.getDataProductManager().clear();
+    }
 }
 ```
 
