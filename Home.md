@@ -88,7 +88,7 @@ It was originally designed for processing MIDAS events into ROOT data products, 
 ## Example Projects
 
 We provide both **apps** (end-to-end executables) and **plugins** (shared libraries).
-See: [Examples](./Examples)
+See: [Examples](./Example Projects)
 
 ---
 
