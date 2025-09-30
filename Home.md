@@ -6,7 +6,7 @@ It was originally designed for processing MIDAS events into ROOT data products, 
 
 A given "pipeline" represents a workflow as a [Directional Acyclic Graph](https://en.wikipedia.org/wiki/Directed_acyclic_graph) (DAG) where each node is a stage of the workflow. This design allows for automatic parallelization of the workflow. Stages interact with a data product manager to to read/write data in a thread-safe manner. By deriving stages from as ROOT TObjects, a pipeline can be created from config alone by creating stage classes from reflection on initialization.
 
-<img width="960" height="720" alt="Analysis Pipeline Flow Diagram (2)" src="https://github.com/user-attachments/assets/8e922d72-d07f-436d-b730-f1c14c4c2650" />
+<img width="960" height="720" alt="Analysis Pipeline Flow Diagram (3)" src="https://github.com/user-attachments/assets/4710f911-3547-4c85-8ac8-479f2829a4c4" />
 
 
 
