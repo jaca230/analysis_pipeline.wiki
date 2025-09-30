@@ -31,7 +31,6 @@ It was originally designed for processing MIDAS events into ROOT data products, 
 
    ```json
    {
-     "plugin_libraries": ["../build/examples/example_plugin/libexample_pipeline_plugin.so"],
      "pipeline": [
        {
          "id": "random_data",
